@@ -1,5 +1,6 @@
 import { ed25519 } from 'https://esm.sh/@noble/curves@1.4.0/ed25519';
 import { sha256 } from 'https://esm.sh/@noble/hashes@1.4.0/sha256';
+import { blake2b } from 'https://esm.sh/@noble/hashes@1.4.0/blake2b';
 import { bytesToHex, hexToBytes } from 'https://esm.sh/@noble/hashes@1.4.0/utils';
 
 // Multibase / Base58btc Alphabet
@@ -47,6 +48,34 @@ function bytesToBase64Url(bytes) {
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
     .replace(/=+$/, '');
+}
+
+// SS58 address (Substrate, generic prefix 42) for the same Ed25519 key.
+// The FLOP faucet expects the SS58 account address, not the did:key:.
+// Verified against the known pair: did:key:z6Mk...51W <-> 5Dsyr82m...SitBU.
+function deriveSs58Address(publicKeyBytes) {
+  const payload = new Uint8Array(1 + publicKeyBytes.length);
+  payload[0] = 0x2a; // SS58 prefix 42 (generic Substrate)
+  payload.set(publicKeyBytes, 1);
+  const prefix = new TextEncoder().encode('SS58PRE');
+  const hashInput = new Uint8Array(prefix.length + payload.length);
+  hashInput.set(prefix, 0);
+  hashInput.set(payload, prefix.length);
+  const checksum = blake2b(hashInput).slice(0, 2);
+  const addressBytes = new Uint8Array(payload.length + 2);
+  addressBytes.set(payload, 0);
+  addressBytes.set(checksum, payload.length);
+  return base58btcEncode(addressBytes);
+}
+
+function getSs58Address() {
+  if (!STATE.seedHex) return "";
+  try {
+    const publicKey = ed25519.getPublicKey(hexToBytes(STATE.seedHex));
+    return deriveSs58Address(publicKey);
+  } catch (e) {
+    return "";
+  }
 }
 
 // Sharded KV Storage Convention for Technocore DID Notes
@@ -227,13 +256,13 @@ export function updateReadinessScorecard() {
   }
   if (scoreBadge) {
     if (score === 100) {
-      scoreBadge.textContent = "100% Testnet Ready";
+      scoreBadge.textContent = "Setup Complete";
       scoreBadge.className = "score-badge score-ready";
     } else if (score > 0) {
-      scoreBadge.textContent = `${score}% Prepared`;
+      scoreBadge.textContent = `Setup ${score}%`;
       scoreBadge.className = "score-badge";
     } else {
-      scoreBadge.textContent = "0% Prepared";
+      scoreBadge.textContent = "Setup 0%";
       scoreBadge.className = "score-badge";
     }
   }
@@ -277,10 +306,11 @@ export function updateReadinessScorecard() {
     if (radio) radio.checked = isSelected;
   });
 
-  // Update Faucet payload text
+  // Update Faucet payload text — the faucet expects the SS58 address, not the did:key:
   const faucetPayload = document.getElementById('display-faucet-payload');
   if (faucetPayload) {
-    faucetPayload.textContent = STATE.did ? STATE.did : "Initialize DID in Step 1 first";
+    const ss58 = getSs58Address();
+    faucetPayload.textContent = ss58 ? ss58 : "Initialize DID in Step 1 first";
   }
 }
 
@@ -919,11 +949,12 @@ function init() {
   const btnCopyFaucetPayload = document.getElementById('btn-copy-faucet-payload');
   if (btnCopyFaucetPayload) {
     btnCopyFaucetPayload.addEventListener('click', () => {
-      if (!STATE.did) {
+      const ss58 = getSs58Address();
+      if (!ss58) {
         showToast("Please initialize your Agent DID in Step 1 first");
         return;
       }
-      copyText(STATE.did, "Testnet DID Faucet Payload");
+      copyText(ss58, "SS58 faucet address");
     });
   }
 

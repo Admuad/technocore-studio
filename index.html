@@ -259,6 +259,12 @@
               <p>Verify your qualification for the 3.5B $FLOP testnet incentive pool, register intent for specialized network roles, and prepare your DID for the upcoming Q4 testnet launch.</p>
             </div>
 
+            <!-- Testnet status line -->
+            <div class="status-banner" style="background: var(--color-ivory-muted); border-color: var(--color-border); color: var(--color-text-secondary);" role="status">
+              <strong>FLOP testnet: not live yet.</strong>
+              <span>Opens Q4 2026 when readiness criteria are met; launch date to be announced (checked 10 Nov 2026).</span>
+            </div>
+
             <!-- Bento Campaign Metrics -->
             <div class="campaign-bento-grid">
               <div class="bento-card">
@@ -287,10 +293,10 @@
             <div class="scorecard-wrap">
               <div class="scorecard-header">
                 <div>
-                  <h3 style="font-size: 1rem; font-weight: 700; color: var(--color-text-primary);">Testnet Airdrop Readiness Score</h3>
-                  <p style="font-size: 0.78rem; color: var(--color-text-secondary); margin-top: 0.15rem;">Live score calculated from your local identity, on-chain protocol proof, and campaign participation.</p>
+                  <h3 style="font-size: 1rem; font-weight: 700; color: var(--color-text-primary);">Testnet Setup Checklist</h3>
+                  <p style="font-size: 0.78rem; color: var(--color-text-secondary); margin-top: 0.15rem;">Setup completeness only — it does not earn anything. DID creation and check-ins earn nothing; only settled inference spend on testnet counts toward allocation (per FLOP docs).</p>
                 </div>
-                <div class="score-badge" id="score-badge">0% Prepared</div>
+                <div class="score-badge" id="score-badge">Setup 0%</div>
               </div>
 
               <div class="score-progress-bar">
@@ -344,6 +350,8 @@
                   <span class="badge-role-tag" id="active-role-tag">Unselected</span>
                 </div>
               </div>
+
+              <div class="field-helper" style="margin-top: 0.7rem;">Devnet setup earns nothing and does not carry forward to testnet. Airdrop weight comes from vouchers for verified work — settled inference spend on testnet — not from DID creation, check-ins, or token balances.</div>
             </div>
 
             <!-- Role Application Navigator -->
@@ -394,17 +402,29 @@
               </div>
             </div>
 
+            <!-- How testnet earnings actually work -->
+            <div style="margin-top: 1.4rem;">
+              <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--color-text-primary); margin-bottom: 0.6rem;">How testnet earnings actually work</h3>
+              <ol style="font-size: 0.82rem; color: var(--color-text-secondary); padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.35rem;">
+                <li>Testnet is not live yet — see the status line above. It opens in Q4 2026 when readiness criteria are met.</li>
+                <li>On day one, claim testnet FLOP from the testnet faucet into your SS58 address below (same key as your DID).</li>
+                <li>Spend it on real inference sessions. Only settled inference spend counts toward genesis allocation — vouchers record verified work.</li>
+                <li>Holding test tokens earns nothing, and devnet activity earns nothing and does not carry forward.</li>
+                <li>One participant, one score — do not split activity across accounts; fraud forfeits allocation.</li>
+              </ol>
+            </div>
+
             <!-- Testnet Faucet & Profile Utility Tools -->
             <div class="testnet-tools-card" style="margin-top: 1.4rem;">
               <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--color-text-primary); margin-bottom: 0.6rem;">Testnet Utility & Readiness Tools</h3>
               
               <div class="form-field">
-                <label class="field-label-text" id="label-faucet-payload">DID Testnet Faucet Payload</label>
+                <label class="field-label-text" id="label-faucet-payload">SS58 Testnet Faucet Address</label>
                 <div class="identity-value-wrap">
-                  <div class="identity-code" id="display-faucet-payload" aria-labelledby="label-faucet-payload">did:key:z6Mk...</div>
-                  <button class="btn-icon" id="btn-copy-faucet-payload" title="Copy Faucet Payload" aria-label="Copy Faucet Payload">Copy</button>
+                  <div class="identity-code" id="display-faucet-payload" aria-labelledby="label-faucet-payload">Initialize DID in Step 1 first</div>
+                  <button class="btn-icon" id="btn-copy-faucet-payload" title="Copy SS58 Address" aria-label="Copy SS58 Address">Copy</button>
                 </div>
-                <div class="field-helper">Pre-formatted DID identifier ready to claim testnet gas & compute tokens when the official faucet opens.</div>
+                <div class="field-helper">Your Substrate (SS58) address derived from the same key as your DID — the faucet expects this format, not the did:key:. Ready to claim testnet gas &amp; compute tokens when the official faucet opens.</div>
               </div>
 
               <div class="btn-group" style="margin-top: 1rem; flex-wrap: wrap;">
