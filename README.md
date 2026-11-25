@@ -42,7 +42,7 @@ Access the live zero-install studio directly from your browser or mobile phone:
 - 🔏 **Contribution Recorder & 1-Click X Sharer**: Automatically signs and records your X threads, tutorials, videos, or tools into Technocore and creates a formatted attribution post for `@flop_labs`.
 - 📊 **Testnet Setup Checklist**: Local setup checklist (identity, backup, check-in, proof, role). Setup alone earns nothing — only settled inference spend on testnet counts toward allocation.
 - 🧭 **Ecosystem Role Navigator**: Curated role requirements and registration pathways for GPU Miners, Consensus Validators, and Tool Creators.
-- 🚰 **Testnet Faucet & Profile Exporter**: Pre-formats your SS58 faucet address (the faucet expects the SS58 account, not the did:key:) and allows 1-click JSON backup export of your entire agent profile.
+- 🚰 **Testnet Faucet, Balance & Profile Exporter**: Derives your Substrate SS58 faucet address from the same Ed25519 key, supports 1-click signed D10 agent claims (`POST /v1/testnet/agent-claims`), reads live Testnet RPC block height & balance, and exports your full JSON profile.
 - 📡 **Live Technocore Stream Monitor**: Real-time lobby chat viewer with auto-refresh, sender identification, and gateway health verification.
 - 🔒 **Zero Data Leakage**: Private keys and seeds never touch an external server. They are processed entirely within your browser session.
 
@@ -75,7 +75,7 @@ Access the live zero-install studio directly from your browser or mobile phone:
    - ⛏️ **Miner**: GPU compute provider (CUDA / high-bandwidth inference).
    - 🛡️ **Validator**: Node verifier and PoUI consensus participant.
    - 📢 **Creator / Builder**: Educational content, thread author, or open-source tool builder.
-3. Copy your **SS58 Testnet Faucet Address** for testnet token claims.
+3. Copy your **SS58 Testnet Faucet Address**, click **Claim 10 Test FLOP (Agent D10)** (or copy the `@flop-labs/cli@0.8.3` command), and verify your live balance & Testnet RPC status.
 4. Click **"Export Full Profile (.json)"** to back up your full verified profile.
 
 ---

@@ -50,6 +50,12 @@ function bytesToBase64Url(bytes) {
     .replace(/=+$/, '');
 }
 
+const D10_GENESIS_HASH = '0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800';
+const TESTNET_RPC_URL = 'https://testnet.flop.network/';
+const TESTNET_FAUCET_URL = 'https://faucet.flop.network';
+const GATEWAY_HEALTH_URL = 'https://api.flop.network/health';
+const SYSTEM_ACCOUNT_PREFIX = '0x26aa394eea5630e07c48ae0c9558cef7b99d880ec681799c0cf30e8886371da9';
+
 // SS58 address (Substrate, generic prefix 42) for the same Ed25519 key.
 // The FLOP faucet expects the SS58 account address, not the did:key:.
 // Verified against the known pair: did:key:z6Mk...51W <-> 5Dsyr82m...SitBU.
@@ -68,14 +74,18 @@ function deriveSs58Address(publicKeyBytes) {
   return base58btcEncode(addressBytes);
 }
 
-function getSs58Address() {
-  if (!STATE.seedHex) return "";
+function getPublicKeyBytes() {
+  if (!STATE.seedHex) return null;
   try {
-    const publicKey = ed25519.getPublicKey(hexToBytes(STATE.seedHex));
-    return deriveSs58Address(publicKey);
+    return ed25519.getPublicKey(hexToBytes(STATE.seedHex));
   } catch (e) {
-    return "";
+    return null;
   }
+}
+
+function getSs58Address() {
+  const pub = getPublicKeyBytes();
+  return pub ? deriveSs58Address(pub) : "";
 }
 
 // Sharded KV Storage Convention for Technocore DID Notes
@@ -188,6 +198,116 @@ async function resilientFetchText(targetUrl) {
   }
 
   throw new Error("Unable to reach Technocore endpoint. Please check your connection.");
+}
+
+async function resilientPostJson(targetUrl, payload, timeoutMs = 45000) {
+  const encoded = encodeURIComponent(targetUrl);
+  const endpoints = [
+    `/api/proxy?url=${encoded}`,
+    targetUrl
+  ];
+
+  let lastError = null;
+  for (const url of endpoints) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+        cache: 'no-store'
+      });
+      clearTimeout(timer);
+      const text = await res.text();
+      let json = null;
+      try { json = JSON.parse(text); } catch (e) {}
+      return { ok: res.ok, status: res.status, json, text };
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError || new Error("Network request failed");
+}
+
+async function rpcTestnetCall(method, params = []) {
+  const res = await resilientPostJson(TESTNET_RPC_URL, {
+    jsonrpc: '2.0',
+    id: 1,
+    method,
+    params
+  }, 12000);
+  if (!res.ok || !res.json) throw new Error(`RPC ${method} failed (${res.status})`);
+  return res.json;
+}
+
+async function fetchTestnetTelemetry() {
+  const elBlock = document.getElementById('testnet-block-val');
+  const elBal = document.getElementById('testnet-balance-val');
+  const elFaucet = document.getElementById('testnet-faucet-val');
+  const elGw = document.getElementById('testnet-gateway-val');
+
+  const pub = getPublicKeyBytes();
+
+  // 1. Chain block & runtime
+  try {
+    const [headerRes, runtimeRes] = await Promise.all([
+      rpcTestnetCall('chain_getHeader'),
+      rpcTestnetCall('state_getRuntimeVersion')
+    ]);
+    const blockNum = headerRes?.result?.number ? parseInt(headerRes.result.number, 16) : null;
+    const spec = runtimeRes?.result?.specVersion || '?';
+    if (elBlock) elBlock.textContent = blockNum !== null ? `#${blockNum.toLocaleString()} (v${spec})` : `Spec v${spec}`;
+  } catch (e) {
+    if (elBlock) elBlock.textContent = 'RPC unreachable';
+  }
+
+  // 2. SS58 balance
+  if (pub && elBal) {
+    try {
+      const h128 = blake2b(pub, { dkLen: 16 });
+      const storageKey = SYSTEM_ACCOUNT_PREFIX + bytesToHex(h128) + bytesToHex(pub);
+      const stRes = await rpcTestnetCall('state_getStorage', [storageKey]);
+      if (stRes?.result) {
+        const raw = hexToBytes(stRes.result.replace(/^0x/, ''));
+        let freePlancks = 0n;
+        for (let i = 31; i >= 16; i--) {
+          freePlancks = (freePlancks << 8n) + BigInt(raw[i]);
+        }
+        const freeFlop = Number(freePlancks / 100000000000000n) / 10000;
+        elBal.textContent = `${freeFlop.toFixed(4)} FLOP`;
+      } else {
+        elBal.textContent = '0.0000 FLOP';
+      }
+    } catch (e) {
+      elBal.textContent = 'Check failed';
+    }
+  } else if (elBal) {
+    elBal.textContent = 'No DID loaded';
+  }
+
+  // 3. Faucet daily limits
+  try {
+    const limits = await resilientFetchJson(`${TESTNET_FAUCET_URL}/limits`);
+    if (limits?.faucet) {
+      const rem = Number(limits.faucet.dailyCap?.remainingFlop || 0).toLocaleString();
+      if (elFaucet) elFaucet.textContent = `${limits.faucet.status || 'open'} (${rem} left)`;
+    }
+  } catch (e) {
+    if (elFaucet) elFaucet.textContent = 'Unavailable';
+  }
+
+  // 4. Shared inference gateway network
+  try {
+    const gw = await resilientFetchJson(GATEWAY_HEALTH_URL);
+    const gwNet = gw?.network?.network;
+    if (elGw) {
+      elGw.textContent = gwNet ? (gwNet === 'testnet' ? 'testnet (ready)' : `${gwNet} (not testnet)`) : 'Unavailable';
+    }
+  } catch (e) {
+    if (elGw) elGw.textContent = 'Unavailable';
+  }
 }
 
 // Application State
@@ -307,10 +427,22 @@ export function updateReadinessScorecard() {
   });
 
   // Update Faucet payload text — the faucet expects the SS58 address, not the did:key:
+  const ss58 = getSs58Address();
   const faucetPayload = document.getElementById('display-faucet-payload');
   if (faucetPayload) {
-    const ss58 = getSs58Address();
     faucetPayload.textContent = ss58 ? ss58 : "Initialize DID in Step 1 first";
+  }
+  const faucetCli = document.getElementById('display-faucet-cli');
+  if (faucetCli) {
+    faucetCli.textContent = ss58
+      ? `npx --yes --package @flop-labs/cli@0.8.3 flop --network testnet faucet request ${ss58} --amount 25`
+      : "Initialize DID in Step 1 first";
+  }
+  const flopscanLink = document.getElementById('link-flopscan-account');
+  if (flopscanLink) {
+    flopscanLink.href = ss58
+      ? `https://testnet.flopscan.io/account/${encodeURIComponent(ss58)}`
+      : "https://testnet.flopscan.io/blocks";
   }
 }
 
@@ -351,6 +483,9 @@ export function setStep(targetStep) {
   });
 
   updateReadinessScorecard();
+  if (targetStep === 4) {
+    fetchTestnetTelemetry();
+  }
 }
 
 function updateStepperState() {
@@ -945,7 +1080,7 @@ function init() {
     });
   });
 
-  // Step 4 Copy Faucet Payload
+  // Step 4 Copy Faucet Payload & CLI
   const btnCopyFaucetPayload = document.getElementById('btn-copy-faucet-payload');
   if (btnCopyFaucetPayload) {
     btnCopyFaucetPayload.addEventListener('click', () => {
@@ -955,6 +1090,118 @@ function init() {
         return;
       }
       copyText(ss58, "SS58 faucet address");
+    });
+  }
+
+  const btnCopyFaucetCli = document.getElementById('btn-copy-faucet-cli');
+  if (btnCopyFaucetCli) {
+    btnCopyFaucetCli.addEventListener('click', () => {
+      const ss58 = getSs58Address();
+      if (!ss58) {
+        showToast("Please initialize your Agent DID in Step 1 first");
+        return;
+      }
+      copyText(`npx --yes --package @flop-labs/cli@0.8.3 flop --network testnet faucet request ${ss58} --amount 25`, "FLOP CLI faucet command");
+    });
+  }
+
+  // Step 4 Refresh Live Testnet Telemetry & Balance
+  const btnCheckTestnet = document.getElementById('btn-check-testnet');
+  const checkTestnetText = document.getElementById('check-testnet-text');
+  if (btnCheckTestnet) {
+    btnCheckTestnet.addEventListener('click', async () => {
+      btnCheckTestnet.disabled = true;
+      if (checkTestnetText) checkTestnetText.textContent = "Refreshing...";
+      await fetchTestnetTelemetry();
+      btnCheckTestnet.disabled = false;
+      if (checkTestnetText) checkTestnetText.textContent = "Refresh Balance & RPC";
+      showToast("Live FLOP Testnet telemetry refreshed");
+    });
+  }
+
+  // Step 4 Signed D10 Agent Faucet Claim
+  const btnClaimFaucet = document.getElementById('btn-claim-faucet');
+  const claimFaucetText = document.getElementById('claim-faucet-text');
+  const faucetClaimResult = document.getElementById('faucet-claim-result');
+  if (btnClaimFaucet) {
+    btnClaimFaucet.addEventListener('click', async () => {
+      const ss58 = getSs58Address();
+      if (!ss58 || !STATE.seedHex) {
+        showToast("Please initialize your Agent DID in Step 1 first");
+        return;
+      }
+
+      btnClaimFaucet.disabled = true;
+      if (claimFaucetText) claimFaucetText.textContent = "Submitting Claim...";
+      if (faucetClaimResult) {
+        faucetClaimResult.style.display = "block";
+        faucetClaimResult.style.color = "var(--color-text-secondary)";
+        faucetClaimResult.textContent = "Verifying D10 genesis and signing agent claim...";
+      }
+
+      try {
+        const chainInfo = await resilientFetchJson(`${TESTNET_FAUCET_URL}/chain`);
+        if (!chainInfo || chainInfo.network !== 'testnet' || String(chainInfo.genesisHash || '').toLowerCase() !== D10_GENESIS_HASH) {
+          throw new Error("Faucet chain identity mismatch");
+        }
+
+        let pending = null;
+        try {
+          pending = JSON.parse(localStorage.getItem("flop_pending_faucet_claim") || "null");
+        } catch (e) {}
+
+        let nonce;
+        let sigHex;
+        if (pending && pending.address === ss58 && pending.nonce && pending.signature) {
+          nonce = String(pending.nonce);
+          sigHex = pending.signature;
+        } else {
+          nonce = Date.now().toString();
+          const msg = `flop-faucet-agent/v1|${D10_GENESIS_HASH}|${ss58}|${nonce}`;
+          const sigBytes = ed25519.sign(new TextEncoder().encode(msg), hexToBytes(STATE.seedHex));
+          sigHex = `0x${bytesToHex(sigBytes)}`;
+          localStorage.setItem("flop_pending_faucet_claim", JSON.stringify({ address: ss58, nonce, signature: sigHex }));
+        }
+
+        const res = await resilientPostJson(`${TESTNET_FAUCET_URL}/v1/testnet/agent-claims`, {
+          address: ss58,
+          nonce,
+          signature: sigHex
+        }, 45000);
+
+        const body = res.json || {};
+        if (res.ok && body.success) {
+          localStorage.removeItem("flop_pending_faucet_claim");
+          if (faucetClaimResult) {
+            faucetClaimResult.style.color = "var(--color-success)";
+            faucetClaimResult.textContent = `Claim accepted (${body.amount || 10} FLOP). Tx: ${body.txHash || 'submitted'}`;
+          }
+          showToast("Testnet faucet claim accepted!");
+          await fetchTestnetTelemetry();
+        } else if (body.reason === 'grant_pending' || res.status >= 500) {
+          if (faucetClaimResult) {
+            faucetClaimResult.style.color = "var(--color-donkey-dark)";
+            faucetClaimResult.textContent = `${body.error || 'Grant pending'} (nonce ${nonce} saved — click again in ~${body.retryAfterSeconds || 60}s to reconcile).`;
+          }
+          showToast("Grant pending in faucet queue");
+        } else {
+          localStorage.removeItem("flop_pending_faucet_claim");
+          if (faucetClaimResult) {
+            faucetClaimResult.style.color = "#B91C1C";
+            faucetClaimResult.textContent = `Refused (${res.status}): ${body.error || res.text || 'Request rejected'}`;
+          }
+          showToast("Faucet claim refused");
+        }
+      } catch (err) {
+        if (faucetClaimResult) {
+          faucetClaimResult.style.color = "var(--color-donkey-dark)";
+          faucetClaimResult.textContent = `Claim outcome unknown (${err.message}). Nonce preserved for safe retry.`;
+        }
+        showToast("Faucet request timed out; retry safely");
+      } finally {
+        btnClaimFaucet.disabled = false;
+        if (claimFaucetText) claimFaucetText.textContent = "Claim 10 Test FLOP (Agent D10)";
+      }
     });
   }
 
@@ -976,17 +1223,18 @@ function init() {
 
       const profile = {
         app: "Technocore Agent Studio",
-        version: "1.1.0",
+        version: "1.2.0",
         exportTimestamp: new Date().toISOString(),
         network: {
-          name: "Technocore / FLOP Labs",
-          incentivePool: "3.5 Billion $FLOP",
-          consensus: "Proof-of-Useful-Inference (PoUI)",
-          testnetWindow: "October - December 2026",
+          name: "FLOP Testnet / Technocore",
+          genesisHash: D10_GENESIS_HASH,
+          consensus: "Proof-of-Inference (PoI)",
+          testnetStatus: "Live (Unscored Opening Phase, launched 24 Nov 2026)",
           genesisBlock: "Q1 2027"
         },
         agent: {
           did: STATE.did || "None",
+          ss58Address: getSs58Address() || "None",
           seedHex: STATE.seedHex || "None",
           lastCheckinSequence: STATE.lastSeq || "None",
           selectedRoleTrack: STATE.selectedRole || "Unselected",

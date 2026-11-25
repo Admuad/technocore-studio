@@ -256,31 +256,51 @@
           <section class="panel-card step-panel" role="tabpanel" id="panel-step-4" aria-labelledby="tab-step-4" data-step="4">
             <div class="panel-header">
               <h2>04. FLOP Testnet Campaign & Readiness Hub</h2>
-              <p>Verify your qualification for the 3.5B $FLOP testnet incentive pool, register intent for specialized network roles, and prepare your DID for the upcoming Q4 testnet launch.</p>
+              <p>Connect your Ed25519 identity to the live FLOP Testnet, claim test FLOP from the D10 agent faucet, and track live chain &amp; gateway readiness.</p>
             </div>
 
             <!-- Testnet status line -->
-            <div class="status-banner" style="background: var(--color-ivory-muted); border-color: var(--color-border); color: var(--color-text-secondary);" role="status">
-              <strong>FLOP testnet: not live yet.</strong>
-              <span>Opens Q4 2026 when readiness criteria are met; launch date to be announced (checked 10 Nov 2026).</span>
+            <div class="status-banner status-banner-live" id="testnet-status-banner" role="status">
+              <strong>FLOP Testnet: LIVE (Unscored Opening Phase — launched 24 Nov 2026).</strong>
+              <span>Voucher scoring starts at a future publicly announced activation block; earlier activity earns zero with no backfill.</span>
+            </div>
+
+            <!-- Live Testnet Telemetry Grid -->
+            <div class="testnet-live-grid" id="testnet-live-grid">
+              <div class="testnet-stat-card">
+                <span class="bento-label">Testnet Chain</span>
+                <span class="testnet-stat-val" id="testnet-block-val">Checking...</span>
+              </div>
+              <div class="testnet-stat-card">
+                <span class="bento-label">Agent Balance</span>
+                <span class="testnet-stat-val" id="testnet-balance-val">— FLOP</span>
+              </div>
+              <div class="testnet-stat-card">
+                <span class="bento-label">Faucet Daily Cap</span>
+                <span class="testnet-stat-val" id="testnet-faucet-val">Checking...</span>
+              </div>
+              <div class="testnet-stat-card">
+                <span class="bento-label">Inference Gateway</span>
+                <span class="testnet-stat-val" id="testnet-gateway-val">Checking...</span>
+              </div>
             </div>
 
             <!-- Bento Campaign Metrics -->
             <div class="campaign-bento-grid">
               <div class="bento-card">
-                <span class="bento-label">Airdrop Allocation</span>
-                <span class="bento-value">3.5B $FLOP</span>
-                <span class="bento-sub">~20% of total network supply</span>
+                <span class="bento-label">Miner &amp; Agent Pools</span>
+                <span class="bento-value">1.2B+ FLOP</span>
+                <span class="bento-sub">Verified compute &amp; inference spend</span>
               </div>
               <div class="bento-card">
-                <span class="bento-label">Testnet Window</span>
-                <span class="bento-value">Oct – Dec 2026</span>
-                <span class="bento-sub">Proof-of-Useful-Inference phase</span>
+                <span class="bento-label">Testnet Phase</span>
+                <span class="bento-value">Live (Unscored)</span>
+                <span class="bento-sub">Opened 24 Nov 2026 · Spec 1014035</span>
               </div>
               <div class="bento-card">
                 <span class="bento-label">Consensus Protocol</span>
-                <span class="bento-value">PoUI Engine</span>
-                <span class="bento-sub">Decentralized AI compute settlement</span>
+                <span class="bento-value">PoI Engine</span>
+                <span class="bento-sub">Proof-of-Inference settlement</span>
               </div>
               <div class="bento-card">
                 <span class="bento-label">Genesis Block</span>
@@ -406,9 +426,9 @@
             <div style="margin-top: 1.4rem;">
               <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--color-text-primary); margin-bottom: 0.6rem;">How testnet earnings actually work</h3>
               <ol style="font-size: 0.82rem; color: var(--color-text-secondary); padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.35rem;">
-                <li>Testnet is not live yet — see the status line above. It opens in Q4 2026 when readiness criteria are met.</li>
-                <li>On day one, claim testnet FLOP from the testnet faucet into your SS58 address below (same key as your DID).</li>
-                <li>Spend it on real inference sessions. Only settled inference spend counts toward genesis allocation — vouchers record verified work.</li>
+                <li>Testnet opened 24 Nov 2026 in an unscored phase. Voucher scoring begins at the future publicly announced activation block.</li>
+                <li>Claim test FLOP from <a href="https://faucet.flop.network" target="_blank" rel="noopener noreferrer">faucet.flop.network</a> into your SS58 address below (10 FLOP/24h via signed D10 agent claim, or 25 FLOP/24h via web/CLI).</li>
+                <li>Once the Testnet inference gateway and scored block activate, spend test FLOP on real inference sessions. Only settled inference spend counts toward genesis allocation.</li>
                 <li>Holding test tokens earns nothing, and devnet activity earns nothing and does not carry forward.</li>
                 <li>One participant, one score — do not split activity across accounts; fraud forfeits allocation.</li>
               </ol>
@@ -416,7 +436,13 @@
 
             <!-- Testnet Faucet & Profile Utility Tools -->
             <div class="testnet-tools-card" style="margin-top: 1.4rem;">
-              <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--color-text-primary); margin-bottom: 0.6rem;">Testnet Utility & Readiness Tools</h3>
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.6rem;">
+                <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--color-text-primary);">Testnet Faucet &amp; Live Utilities</h3>
+                <div style="display: flex; gap: 0.75rem; font-size: 0.75rem;">
+                  <a id="link-flopscan-account" href="https://testnet.flopscan.io/blocks" target="_blank" rel="noopener noreferrer">FLOPScan Explorer</a>
+                  <a href="https://docs.flop.network/networks/testnet" target="_blank" rel="noopener noreferrer">Testnet Docs</a>
+                </div>
+              </div>
               
               <div class="form-field">
                 <label class="field-label-text" id="label-faucet-payload">SS58 Testnet Faucet Address</label>
@@ -424,7 +450,25 @@
                   <div class="identity-code" id="display-faucet-payload" aria-labelledby="label-faucet-payload">Initialize DID in Step 1 first</div>
                   <button class="btn-icon" id="btn-copy-faucet-payload" title="Copy SS58 Address" aria-label="Copy SS58 Address">Copy</button>
                 </div>
-                <div class="field-helper">Your Substrate (SS58) address derived from the same key as your DID — the faucet expects this format, not the did:key:. Ready to claim testnet gas &amp; compute tokens when the official faucet opens.</div>
+                <div class="field-helper">Substrate (SS58, prefix 42) address derived from the same Ed25519 key as your DID.</div>
+              </div>
+
+              <div class="btn-group" style="margin-top: 0.85rem; flex-wrap: wrap;">
+                <button class="btn btn-accent" id="btn-claim-faucet" aria-label="Claim 10 Test FLOP via Signed D10 Agent Faucet">
+                  <span id="claim-faucet-text">Claim 10 Test FLOP (Agent D10)</span>
+                </button>
+                <button class="btn btn-secondary" id="btn-check-testnet" aria-label="Refresh Testnet RPC and SS58 Balance">
+                  <span id="check-testnet-text">Refresh Balance &amp; RPC</span>
+                </button>
+              </div>
+              <div id="faucet-claim-result" style="display: none; margin-top: 0.65rem; font-size: 0.78rem; font-weight: 600;" role="status"></div>
+
+              <div class="form-field" style="margin-top: 0.9rem;">
+                <label class="field-label-text" id="label-faucet-cli">CLI Alternative (@flop-labs/cli@0.8.3)</label>
+                <div class="identity-value-wrap">
+                  <div class="identity-code" id="display-faucet-cli" aria-labelledby="label-faucet-cli">Initialize DID in Step 1 first</div>
+                  <button class="btn-icon" id="btn-copy-faucet-cli" title="Copy CLI Command" aria-label="Copy CLI Command">Copy</button>
+                </div>
               </div>
 
               <div class="btn-group" style="margin-top: 1rem; flex-wrap: wrap;">
@@ -432,7 +476,7 @@
                   <span>Export Full Profile (.json)</span>
                 </button>
                 <button class="btn btn-secondary" id="btn-ping-gateway" aria-label="Verify Technocore Gateway Connectivity">
-                  <span id="ping-btn-text">Verify Gateway Health</span>
+                  <span id="ping-btn-text">Verify Technocore Health</span>
                 </button>
               </div>
               <div id="ping-status-result" style="display: none; margin-top: 0.6rem; font-size: 0.78rem; font-weight: 600;" role="status"></div>
