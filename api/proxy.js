@@ -3,6 +3,7 @@ const ALLOWED_PREFIXES = [
   'http://technocore.chat/',
   'https://faucet.flop.network/',
   'https://testnet.flop.network/',
+  'https://gateway.testnet.flop.network/',
   'https://api.flop.network/'
 ];
 

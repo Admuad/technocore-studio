@@ -53,7 +53,7 @@ function bytesToBase64Url(bytes) {
 const D10_GENESIS_HASH = '0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800';
 const TESTNET_RPC_URL = 'https://testnet.flop.network/';
 const TESTNET_FAUCET_URL = 'https://faucet.flop.network';
-const GATEWAY_HEALTH_URL = 'https://api.flop.network/health';
+const GATEWAY_HEALTH_URL = 'https://gateway.testnet.flop.network/health';
 const SYSTEM_ACCOUNT_PREFIX = '0x26aa394eea5630e07c48ae0c9558cef7b99d880ec681799c0cf30e8886371da9';
 
 // SS58 address (Substrate, generic prefix 42) for the same Ed25519 key.
